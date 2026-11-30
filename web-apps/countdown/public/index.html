@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cuenta regresiva para Año Nuevo: días, horas, minutos y segundos.">
+  <meta name="theme-color" content="#0b0820">
+  <title>Cuenta regresiva · Año Nuevo</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <main class="wrap">
+    <p class="eyebrow">Cuenta regresiva</p>
+    <h1 class="title">
+      <span id="headline">Faltan para</span>
+      <span class="year" id="target-year">2027</span>
+    </h1>
+
+    <section class="clock" id="clock" aria-live="polite" aria-label="Tiempo restante">
+      <div class="unit">
+        <div class="digits" data-unit="days">000</div>
+        <div class="label">Días</div>
+      </div>
+      <div class="sep" aria-hidden="true">:</div>
+      <div class="unit">
+        <div class="digits" data-unit="hours">00</div>
+        <div class="label">Horas</div>
+      </div>
+      <div class="sep" aria-hidden="true">:</div>
+      <div class="unit">
+        <div class="digits" data-unit="minutes">00</div>
+        <div class="label">Minutos</div>
+      </div>
+      <div class="sep" aria-hidden="true">:</div>
+      <div class="unit">
+        <div class="digits" data-unit="seconds">00</div>
+        <div class="label">Segundos</div>
+      </div>
+    </section>
+
+    <section class="celebrate" id="celebrate" hidden>
+      <p class="celebrate-title">¡Feliz Año Nuevo!</p>
+      <p class="celebrate-sub" id="celebrate-sub"></p>
+    </section>
+
+    <section class="progress" aria-label="Progreso del año">
+      <div class="progress-head">
+        <span id="progress-label">0 % de 2026 completado</span>
+        <span id="target-date" class="muted"></span>
+      </div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar">
+        <div class="bar-fill" id="bar-fill"></div>
+      </div>
+    </section>
+
+    <footer class="foot muted">
+      Hora local de tu dispositivo · <span id="tz"></span>
+    </footer>
+  </main>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script src="app.js" defer></script>
+</body>
+</html>

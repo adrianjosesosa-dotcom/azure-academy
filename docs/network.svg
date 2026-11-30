@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1020" width="1200" height="1020" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Diagrama de red AJS-CO-EU2-VNET-01</title>
+  <desc>Diagrama de red: direccionamiento de la VNet 10.10.0.0/16, subnets, zonas, NSGs con sus reglas, salida a Internet, requisitos de conexión al bastion y matriz de flujos permitidos y bloqueados.</desc>
+
+  <defs>
+    <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/></marker>
+    <marker id="ko" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker>
+    <style>
+      .h1 { font-size: 22px; font-weight: 700; fill: #1b1f24; }
+      .h2 { font-size: 15px; font-weight: 700; fill: #1b1f24; }
+      .h3 { font-size: 13px; font-weight: 700; fill: #1b1f24; }
+      .t  { font-size: 12px; fill: #343a40; }
+      .s  { font-size: 11px; fill: #495057; }
+      .mono { font-family: Consolas, Menlo, monospace; }
+      .th { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .ok { fill: #2f9e44; font-weight: 700; }
+      .ko { fill: #c92a2a; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="1020" fill="#ffffff"/>
+
+  <text x="30" y="40" class="h1">Diagrama de red — AJS-CO-EU2-VNET-01</text>
+  <text x="30" y="62" class="t">Direccionamiento, segmentación por NSG, salida a Internet y acceso SSH a través del bastion · eastus2</text>
+
+  <!-- ================= Internet ================= -->
+  <rect x="30" y="80" width="730" height="90" rx="10" fill="#fff4e6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="50" y="104" class="h2">🌐 Internet</text>
+  <rect x="50" y="116" width="230" height="42" rx="6" fill="#ffffff" stroke="#2f9e44"/>
+  <text x="62" y="134" class="h3">👤 Administrador</text>
+  <text x="62" y="150" class="s mono">ALLOWED_SSH_IP (ej. 203.0.113.10/32)</text>
+  <rect x="300" y="116" width="200" height="42" rx="6" fill="#ffffff" stroke="#c92a2a"/>
+  <text x="312" y="134" class="h3">Cualquier otra IP</text>
+  <text x="312" y="150" class="s">bloqueada por NSG-01</text>
+  <rect x="520" y="116" width="225" height="42" rx="6" fill="#ffffff" stroke="#868e96"/>
+  <text x="532" y="134" class="h3">Destinos de Internet</text>
+  <text x="532" y="150" class="s">salida del bastion vía PIP-01</text>
+
+  <!-- ================= VNet ================= -->
+  <rect x="30" y="200" width="730" height="560" rx="12" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+  <text x="50" y="226" class="h2 mono">AJS-CO-EU2-VNET-01</text>
+  <text x="440" y="226" class="t mono">address space 10.10.0.0/16 (65 536 IPs)</text>
+
+  <!-- PIP en el borde de la VNet -->
+  <rect x="50" y="240" width="330" height="40" rx="6" fill="#fff4e6" stroke="#d9480f"/>
+  <text x="62" y="257" class="h3 mono">AJS-CO-EU2-PIP-01</text>
+  <text x="62" y="272" class="s">IP pública Standard · Static · zona 1 → NIC-01</text>
+
+  <text x="140" y="300" text-anchor="middle" class="s" font-weight="700">ZONA 1</text>
+  <text x="565" y="300" text-anchor="middle" class="s" font-weight="700">ZONA 2</text>
+
+  <!-- SNET-01 -->
+  <rect x="50" y="310" width="340" height="210" rx="8" fill="#ffffff" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="64" y="332" class="h3 mono">AJS-CO-EU2-SNET-01 · pública</text>
+  <text x="64" y="352" class="t mono">10.10.1.0/24</text>
+  <text x="180" y="352" class="s">10.10.1.4 – 10.10.1.254 (251)</text>
+  <text x="64" y="372" class="s">NSG: <tspan class="mono" font-weight="700">AJS-CO-EU2-NSG-01</tspan></text>
+  <text x="64" y="388" class="s">Uso: bastion (único punto de entrada SSH)</text>
+  <text x="64" y="404" class="s">Salida a Internet: sí (vía PIP-01)</text>
+  <rect x="64" y="416" width="312" height="90" rx="6" fill="#edf2ff" stroke="#4263eb"/>
+  <text x="76" y="436" class="h3 mono">AJS-CO-EU2-VM-01 (bastion)</text>
+  <text x="76" y="453" class="s mono">AJS-CO-EU2-NIC-01 · ipconfig1</text>
+  <text x="76" y="469" class="s">IP privada dinámica (p.ej. 10.10.1.4)</text>
+  <text x="76" y="485" class="s">IP pública: AJS-CO-EU2-PIP-01</text>
+  <text x="76" y="500" class="s">Usuario azureuser · solo clave SSH</text>
+
+  <!-- SNET-02 -->
+  <rect x="410" y="310" width="330" height="210" rx="8" fill="#ffffff" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="424" y="332" class="h3 mono">AJS-CO-EU2-SNET-02 · pública</text>
+  <text x="424" y="352" class="t mono">10.10.2.0/24</text>
+  <text x="540" y="352" class="s">10.10.2.4 – 10.10.2.254 (251)</text>
+  <text x="424" y="372" class="s">NSG: <tspan class="mono" font-weight="700">AJS-CO-EU2-NSG-01</tspan></text>
+  <text x="424" y="388" class="s">Uso: reservada (zona 2)</text>
+  <text x="424" y="404" class="s">Salida a Internet: default outbound</text>
+  <rect x="424" y="416" width="302" height="90" rx="6" fill="#f8f9fa" stroke="#adb5bd" stroke-dasharray="4 3"/>
+  <text x="575" y="456" text-anchor="middle" class="t" fill="#868e96">Reservada para crecer</text>
+  <text x="575" y="474" text-anchor="middle" class="s" fill="#868e96">Sin recursos desplegados</text>
+
+  <!-- SNET-03 -->
+  <rect x="50" y="535" width="340" height="205" rx="8" fill="#ffffff" stroke="#2f9e44" stroke-width="1.5"/>
+  <text x="64" y="557" class="h3 mono">AJS-CO-EU2-SNET-03 · privada apps</text>
+  <text x="64" y="577" class="t mono">10.10.11.0/24</text>
+  <text x="180" y="577" class="s">10.10.11.4 – 10.10.11.254 (251)</text>
+  <text x="64" y="597" class="s">NSG: <tspan class="mono" font-weight="700">AJS-CO-EU2-NSG-02</tspan></text>
+  <text x="64" y="613" class="s">Uso: VMs de aplicación (zona 1)</text>
+  <text x="64" y="629" class="s ko">Salida a Internet: NO (defaultOutboundAccess = false)</text>
+  <rect x="64" y="641" width="312" height="84" rx="6" fill="#ebfbee" stroke="#2f9e44" stroke-dasharray="4 3"/>
+  <text x="220" y="678" text-anchor="middle" class="t">VMs de aplicación (futuro)</text>
+  <text x="220" y="696" text-anchor="middle" class="s">sin IP pública · acceso solo vía bastion</text>
+
+  <!-- SNET-04 -->
+  <rect x="410" y="535" width="330" height="205" rx="8" fill="#ffffff" stroke="#2f9e44" stroke-width="1.5"/>
+  <text x="424" y="557" class="h3 mono">AJS-CO-EU2-SNET-04 · privada apps</text>
+  <text x="424" y="577" class="t mono">10.10.12.0/24</text>
+  <text x="540" y="577" class="s">10.10.12.4 – 10.10.12.254 (251)</text>
+  <text x="424" y="597" class="s">NSG: <tspan class="mono" font-weight="700">AJS-CO-EU2-NSG-02</tspan></text>
+  <text x="424" y="613" class="s">Uso: VMs de aplicación (zona 2)</text>
+  <text x="424" y="629" class="s ko">Salida a Internet: NO (defaultOutboundAccess = false)</text>
+  <rect x="424" y="641" width="302" height="84" rx="6" fill="#ebfbee" stroke="#2f9e44" stroke-dasharray="4 3"/>
+  <text x="575" y="678" text-anchor="middle" class="t">VMs de aplicación (futuro)</text>
+  <text x="575" y="696" text-anchor="middle" class="s">sin IP pública · acceso solo vía bastion</text>
+
+  <!-- Flujos sobre la VNet -->
+  <!-- Admin -> PIP (permitido) -->
+  <path d="M250,158 L250,238" fill="none" stroke="#2f9e44" stroke-width="2.5" marker-end="url(#ok)"/>
+  <text x="257" y="190" class="s ok">✔ TCP 22</text>
+  <!-- PIP -> VM -->
+  <path d="M360,280 L360,414" fill="none" stroke="#2f9e44" stroke-width="2.5" marker-end="url(#ok)"/>
+  <!-- Otra IP -> bloqueada -->
+  <path d="M400,158 L400,260 L384,260" fill="none" stroke="#c92a2a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ko)"/>
+  <text x="408" y="186" class="s ko">✖ DenyAllInBound</text>
+  <!-- VM -> SNET-03 / SNET-04 SSH (llegan al borde superior de cada subnet) -->
+  <path d="M250,506 L250,533" fill="none" stroke="#2f9e44" stroke-width="2" marker-end="url(#ok)"/>
+  <path d="M330,506 L330,527 L575,527 L575,533" fill="none" stroke="#2f9e44" stroke-width="2" marker-end="url(#ok)"/>
+  <text x="585" y="531" class="s ok">✔ SSH 22 desde 10.10.1.0/24</text>
+
+  <!-- ================= NSG-01 ================= -->
+  <rect x="790" y="80" width="380" height="235" rx="10" fill="#fff5f5" stroke="#c92a2a" stroke-width="1.5"/>
+  <text x="806" y="104" class="h2 mono">AJS-CO-EU2-NSG-01</text>
+  <text x="806" y="121" class="s">Asociado a SNET-01 y SNET-02 · reglas de entrada</text>
+  <rect x="806" y="130" width="348" height="22" fill="#c92a2a"/>
+  <text x="812" y="145" class="th">Prio</text><text x="848" y="145" class="th">Nombre</text><text x="1010" y="145" class="th">Origen</text><text x="1118" y="145" class="th">Acción</text>
+  <text x="812" y="168" class="s mono">100</text><text x="848" y="168" class="s">Allow-SSH-From-Admin</text><text x="1010" y="168" class="s mono">ALLOWED_SSH_IP</text><text x="1118" y="168" class="s ok">Allow</text>
+  <text x="812" y="188" class="s mono">65000</text><text x="848" y="188" class="s">AllowVnetInBound</text><text x="1010" y="188" class="s mono">VirtualNetwork</text><text x="1118" y="188" class="s ok">Allow</text>
+  <text x="812" y="208" class="s mono">65001</text><text x="848" y="208" class="s">AllowAzureLoadBalancerIn.</text><text x="1010" y="208" class="s mono">AzureLB</text><text x="1118" y="208" class="s ok">Allow</text>
+  <text x="812" y="228" class="s mono">65500</text><text x="848" y="228" class="s">DenyAllInBound</text><text x="1010" y="228" class="s mono">*</text><text x="1118" y="228" class="s ko">Deny</text>
+  <line x1="806" y1="240" x2="1154" y2="240" stroke="#ffc9c9"/>
+  <text x="806" y="258" class="s">Salida: reglas por defecto (AllowVnetOutBound,</text>
+  <text x="806" y="273" class="s">AllowInternetOutBound, DenyAllOutBound).</text>
+  <text x="806" y="295" class="s">Prio ≥ 65000 = reglas por defecto de Azure (no se crean en Bicep).</text>
+
+  <!-- ================= NSG-02 ================= -->
+  <rect x="790" y="330" width="380" height="235" rx="10" fill="#fff5f5" stroke="#c92a2a" stroke-width="1.5"/>
+  <text x="806" y="354" class="h2 mono">AJS-CO-EU2-NSG-02</text>
+  <text x="806" y="371" class="s">Asociado a SNET-03 y SNET-04 · reglas de entrada</text>
+  <rect x="806" y="380" width="348" height="22" fill="#c92a2a"/>
+  <text x="812" y="395" class="th">Prio</text><text x="848" y="395" class="th">Nombre</text><text x="1010" y="395" class="th">Origen</text><text x="1118" y="395" class="th">Acción</text>
+  <text x="812" y="418" class="s mono">100</text><text x="848" y="418" class="s" font-size="10">Allow-SSH-From-Bastion-Subnet</text><text x="1010" y="418" class="s mono">10.10.1.0/24</text><text x="1118" y="418" class="s ok">Allow</text>
+  <text x="812" y="438" class="s mono">65000</text><text x="848" y="438" class="s">AllowVnetInBound</text><text x="1010" y="438" class="s mono">VirtualNetwork</text><text x="1118" y="438" class="s ok">Allow</text>
+  <text x="812" y="458" class="s mono">65001</text><text x="848" y="458" class="s">AllowAzureLoadBalancerIn.</text><text x="1010" y="458" class="s mono">AzureLB</text><text x="1118" y="458" class="s ok">Allow</text>
+  <text x="812" y="478" class="s mono">65500</text><text x="848" y="478" class="s">DenyAllInBound</text><text x="1010" y="478" class="s mono">*</text><text x="1118" y="478" class="s ko">Deny</text>
+  <line x1="806" y1="490" x2="1154" y2="490" stroke="#ffc9c9"/>
+  <text x="806" y="508" class="s">Tráfico interno de la VNet permitido por AllowVnetInBound;</text>
+  <text x="806" y="523" class="s">Internet bloqueado por DenyAllInBound + sin IP pública.</text>
+  <text x="806" y="545" class="s">Salida a Internet deshabilitada a nivel de subnet.</text>
+
+  <!-- ================= Requisitos de conexión al bastion ================= -->
+  <rect x="790" y="580" width="380" height="180" rx="10" fill="#edf2ff" stroke="#4263eb" stroke-width="1.5"/>
+  <text x="806" y="604" class="h2">Para conectarte al bastion</text>
+  <text x="806" y="626" class="s"><tspan class="ok">✔</tspan> Clave privada <tspan class="mono">~/.ssh/id_ed25519</tspan> (par de la</text>
+  <text x="820" y="641" class="s">pública usada al desplegar)</text>
+  <text x="806" y="661" class="s"><tspan class="ok">✔</tspan> Tu IP pública actual = <tspan class="mono">ALLOWED_SSH_IP</tspan></text>
+  <text x="806" y="681" class="s"><tspan class="ok">✔</tspan> Tu red permite salida por TCP 22</text>
+  <text x="806" y="701" class="s"><tspan class="ok">✔</tspan> Usuario <tspan class="mono">azureuser</tspan> · VM encendida</text>
+  <text x="806" y="725" class="s mono">ssh azureuser@&lt;IP de PIP-01&gt;</text>
+  <text x="806" y="745" class="s mono">ssh -J azureuser@&lt;PIP&gt; azureuser@&lt;IP-app&gt;</text>
+
+  <!-- ================= Matriz de flujos ================= -->
+  <rect x="30" y="780" width="1140" height="225" rx="10" fill="#f8f9fa" stroke="#ced4da"/>
+  <text x="50" y="806" class="h2">Matriz de flujos</text>
+  <rect x="50" y="816" width="1100" height="22" fill="#495057"/>
+  <text x="58" y="831" class="th">Origen</text><text x="300" y="831" class="th">Destino</text><text x="560" y="831" class="th">Puerto / protocolo</text><text x="720" y="831" class="th">Resultado</text><text x="820" y="831" class="th">Motivo</text>
+
+  <text x="58" y="856" class="s">Admin (ALLOWED_SSH_IP)</text><text x="300" y="856" class="s mono">PIP-01 → VM-01</text><text x="560" y="856" class="s">TCP 22 (SSH)</text><text x="720" y="856" class="s ok">✔ Permitido</text><text x="820" y="856" class="s">NSG-01 regla 100</text>
+  <text x="58" y="876" class="s">Otra IP de Internet</text><text x="300" y="876" class="s mono">PIP-01 → VM-01</text><text x="560" y="876" class="s">Cualquiera</text><text x="720" y="876" class="s ko">✖ Bloqueado</text><text x="820" y="876" class="s">NSG-01 DenyAllInBound (65500)</text>
+  <text x="58" y="896" class="s">VM-01 (SNET-01)</text><text x="300" y="896" class="s mono">SNET-03 / SNET-04</text><text x="560" y="896" class="s">TCP 22 (SSH)</text><text x="720" y="896" class="s ok">✔ Permitido</text><text x="820" y="896" class="s">NSG-02 regla 100</text>
+  <text x="58" y="916" class="s">SNET-03 ⇄ SNET-04</text><text x="300" y="916" class="s mono">VNet interna</text><text x="560" y="916" class="s">Cualquiera</text><text x="720" y="916" class="s ok">✔ Permitido</text><text x="820" y="916" class="s">AllowVnetInBound (65000)</text>
+  <text x="58" y="936" class="s">Internet</text><text x="300" y="936" class="s mono">SNET-03 / SNET-04</text><text x="560" y="936" class="s">Cualquiera</text><text x="720" y="936" class="s ko">✖ Bloqueado</text><text x="820" y="936" class="s">Sin IP pública + NSG-02 DenyAllInBound</text>
+  <text x="58" y="956" class="s">SNET-03 / SNET-04</text><text x="300" y="956" class="s mono">Internet</text><text x="560" y="956" class="s">Cualquiera</text><text x="720" y="956" class="s ko">✖ Bloqueado</text><text x="820" y="956" class="s">defaultOutboundAccess = false</text>
+  <text x="58" y="976" class="s">VM-01</text><text x="300" y="976" class="s mono">Internet (salida)</text><text x="560" y="976" class="s">Cualquiera</text><text x="720" y="976" class="s ok">✔ Permitido</text><text x="820" y="976" class="s">SNAT vía PIP-01 + AllowInternetOutBound</text>
+  <text x="58" y="996" class="s" fill="#868e96">Azure reserva 5 IPs de cada subnet (.0–.3 y .255).</text>
+  <line x1="860" y1="992" x2="888" y2="992" stroke="#2f9e44" stroke-width="2"/><text x="894" y="996" class="s">permitido</text>
+  <line x1="970" y1="992" x2="998" y2="992" stroke="#c92a2a" stroke-width="2" stroke-dasharray="5 4"/><text x="1004" y="996" class="s">bloqueado</text>
+</svg>

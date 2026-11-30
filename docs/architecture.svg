@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" width="1200" height="850" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Arquitectura AJS-CO-EU2 en Azure</title>
+  <desc>Diagrama de arquitectura del despliegue Bicep: suscripción, resource group AJS-CO-EU2-RG-01, VNet con 4 subnets en 2 zonas, NSGs y bastion Linux con IP pública como punto de entrada SSH.</desc>
+
+  <defs>
+    <marker id="aSsh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/></marker>
+    <style>
+      .h1 { font-size: 22px; font-weight: 700; fill: #1b1f24; }
+      .h2 { font-size: 15px; font-weight: 700; fill: #1b1f24; }
+      .h3 { font-size: 13px; font-weight: 700; fill: #1b1f24; }
+      .t  { font-size: 12px; fill: #343a40; }
+      .s  { font-size: 11px; fill: #495057; }
+      .mono { font-family: Consolas, Menlo, monospace; }
+      .num { font-size: 12px; font-weight: 700; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <!-- Fondo explícito (legible en tema claro y oscuro de GitHub) -->
+  <rect x="0" y="0" width="1200" height="850" fill="#ffffff"/>
+
+  <text x="30" y="40" class="h1">Arquitectura desplegada en Azure — AJS-CO-EU2</text>
+  <text x="30" y="62" class="t">Despliegue Bicep a nivel de suscripción · región eastus2 (EU2) · todos los recursos con el tag Owner</text>
+
+  <!-- ================= Internet / Admin ================= -->
+  <rect x="30" y="250" width="170" height="150" rx="10" fill="#fff4e6" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="115" y="275" text-anchor="middle" class="h2">Internet</text>
+  <circle cx="115" cy="308" r="16" fill="#ffe8cc" stroke="#d9480f"/>
+  <text x="115" y="313" text-anchor="middle" class="h3">👤</text>
+  <text x="115" y="345" text-anchor="middle" class="h3">Administrador</text>
+  <text x="115" y="362" text-anchor="middle" class="s mono">ALLOWED_SSH_IP/32</text>
+  <text x="115" y="380" text-anchor="middle" class="s">clave ~/.ssh/id_ed25519</text>
+
+  <!-- ================= Suscripción ================= -->
+  <rect x="225" y="85" width="955" height="640" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="245" y="108" class="h2">Suscripción Azure</text>
+  <text x="385" y="108" class="s">(az deployment sub · targetScope = 'subscription' · rol requerido: Contributor)</text>
+
+  <!-- ================= Resource Group ================= -->
+  <rect x="245" y="122" width="915" height="585" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="1.5"/>
+  <text x="265" y="146" class="h2 mono">AJS-CO-EU2-RG-01</text>
+  <text x="430" y="146" class="s">Resource Group · eastus2 · Tag: Owner</text>
+
+  <!-- ================= PIP (franja izquierda) ================= -->
+  <rect x="265" y="270" width="170" height="120" rx="8" fill="#fff4e6" stroke="#d9480f"/>
+  <text x="277" y="292" class="h3 mono">AJS-CO-EU2-PIP-01</text>
+  <text x="277" y="311" class="s">IP pública Standard</text>
+  <text x="277" y="327" class="s">Static · IPv4</text>
+  <text x="277" y="343" class="s">Zona 1 (igual que la VM)</text>
+  <text x="277" y="359" class="s">→ NIC-01</text>
+  <text x="277" y="377" class="s">Salida a Internet del bastion</text>
+
+  <!-- ================= NSGs (franja izquierda) ================= -->
+  <rect x="265" y="420" width="170" height="265" rx="8" fill="#fff5f5" stroke="#c92a2a"/>
+  <text x="277" y="442" class="h3">NSGs</text>
+  <text x="277" y="464" class="s mono" font-weight="700">AJS-CO-EU2-NSG-01</text>
+  <text x="277" y="480" class="s">→ SNET-01, SNET-02</text>
+  <text x="277" y="496" class="s">SSH 22 solo desde</text>
+  <text x="277" y="512" class="s">ALLOWED_SSH_IP</text>
+  <text x="277" y="540" class="s mono" font-weight="700">AJS-CO-EU2-NSG-02</text>
+  <text x="277" y="556" class="s">→ SNET-03, SNET-04</text>
+  <text x="277" y="572" class="s">SSH 22 solo desde</text>
+  <text x="277" y="588" class="s">10.10.1.0/24 (bastion)</text>
+  <text x="277" y="616" class="s">Resto de Internet:</text>
+  <text x="277" y="632" class="s">DenyAllInBound</text>
+  <text x="277" y="660" class="s">Tráfico intra-VNet:</text>
+  <text x="277" y="676" class="s">AllowVnetInBound</text>
+
+  <!-- ================= VNet ================= -->
+  <rect x="455" y="162" width="685" height="523" rx="10" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.5"/>
+  <text x="475" y="186" class="h2 mono">AJS-CO-EU2-VNET-01</text>
+  <text x="645" y="186" class="t mono">10.10.0.0/16</text>
+
+  <!-- Columnas de zonas -->
+  <rect x="470" y="198" width="325" height="475" rx="8" fill="none" stroke="#74c0fc" stroke-dasharray="4 4"/>
+  <text x="632" y="214" text-anchor="middle" class="s">Zona de disponibilidad 1</text>
+  <rect x="805" y="198" width="320" height="475" rx="8" fill="none" stroke="#74c0fc" stroke-dasharray="4 4"/>
+  <text x="965" y="214" text-anchor="middle" class="s">Zona de disponibilidad 2</text>
+
+  <!-- Fila subnets públicas -->
+  <text x="480" y="234" class="s" font-weight="700" fill="#d9480f">SUBNETS PÚBLICAS · NSG-01</text>
+
+  <!-- SNET-01 -->
+  <rect x="480" y="242" width="305" height="210" rx="8" fill="#ffffff" stroke="#1971c2"/>
+  <text x="492" y="262" class="h3 mono">AJS-CO-EU2-SNET-01</text>
+  <text x="492" y="278" class="s mono">10.10.1.0/24</text>
+
+  <!-- Bastion VM -->
+  <rect x="492" y="290" width="281" height="150" rx="6" fill="#edf2ff" stroke="#4263eb"/>
+  <text x="504" y="310" class="h3 mono">AJS-CO-EU2-VM-01</text>
+  <text x="504" y="326" class="s">Bastion · Ubuntu 24.04 LTS</text>
+  <text x="504" y="341" class="s">Standard_F1als_v7 · NVMe · zona 1</text>
+  <text x="504" y="356" class="s">Solo clave SSH · usuario azureuser</text>
+  <rect x="504" y="368" width="125" height="58" rx="4" fill="#ffffff" stroke="#4263eb"/>
+  <text x="566" y="386" text-anchor="middle" class="s mono">AJS-CO-EU2-</text>
+  <text x="566" y="400" text-anchor="middle" class="s mono" font-weight="700">NIC-01</text>
+  <text x="566" y="416" text-anchor="middle" class="s">IP privada dinámica</text>
+  <rect x="637" y="368" width="125" height="58" rx="4" fill="#ffffff" stroke="#4263eb"/>
+  <text x="699" y="386" text-anchor="middle" class="s mono">AJS-CO-EU2-</text>
+  <text x="699" y="400" text-anchor="middle" class="s mono" font-weight="700">OSDISK-01</text>
+  <text x="699" y="416" text-anchor="middle" class="s">Standard_LRS</text>
+
+  <!-- SNET-02 -->
+  <rect x="815" y="242" width="300" height="210" rx="8" fill="#ffffff" stroke="#1971c2"/>
+  <text x="827" y="262" class="h3 mono">AJS-CO-EU2-SNET-02</text>
+  <text x="827" y="278" class="s mono">10.10.2.0/24</text>
+  <text x="965" y="350" text-anchor="middle" class="t" fill="#868e96">Reservada para crecer</text>
+  <text x="965" y="368" text-anchor="middle" class="s" fill="#868e96">(alta disponibilidad en zona 2)</text>
+
+  <!-- Fila subnets apps -->
+  <text x="480" y="482" class="s" font-weight="700" fill="#2f9e44">SUBNETS PRIVADAS DE APPS · NSG-02 · sin salida a Internet</text>
+
+  <!-- SNET-03 -->
+  <rect x="480" y="492" width="305" height="170" rx="8" fill="#ffffff" stroke="#2f9e44"/>
+  <text x="492" y="512" class="h3 mono">AJS-CO-EU2-SNET-03</text>
+  <text x="492" y="528" class="s mono">10.10.11.0/24</text>
+  <rect x="492" y="542" width="281" height="106" rx="6" fill="#ebfbee" stroke="#2f9e44" stroke-dasharray="4 3"/>
+  <text x="632" y="590" text-anchor="middle" class="t">VMs de aplicación</text>
+  <text x="632" y="608" text-anchor="middle" class="s">(no incluidas en esta plantilla)</text>
+
+  <!-- SNET-04 -->
+  <rect x="815" y="492" width="300" height="170" rx="8" fill="#ffffff" stroke="#2f9e44"/>
+  <text x="827" y="512" class="h3 mono">AJS-CO-EU2-SNET-04</text>
+  <text x="827" y="528" class="s mono">10.10.12.0/24</text>
+  <rect x="827" y="542" width="276" height="106" rx="6" fill="#ebfbee" stroke="#2f9e44" stroke-dasharray="4 3"/>
+  <text x="965" y="590" text-anchor="middle" class="t">VMs de aplicación</text>
+  <text x="965" y="608" text-anchor="middle" class="s">(no incluidas en esta plantilla)</text>
+
+  <!-- ================= Flujos ================= -->
+  <!-- 1. Admin -> PIP -> VM (SSH) -->
+  <path d="M200,325 L262,325" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#aSsh)"/>
+  <path d="M435,330 L489,330" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#aSsh)"/>
+  <circle cx="231" cy="305" r="11" fill="#d9480f"/><text x="231" y="309" text-anchor="middle" class="num">1</text>
+  <text x="208" y="345" class="s" fill="#d9480f">SSH :22</text>
+
+  <!-- 2. VM -> apps (SSH interno, salto) -->
+  <path d="M600,440 L600,539" fill="none" stroke="#d9480f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#aSsh)"/>
+  <path d="M773,420 L800,420 L800,468 L965,468 L965,539" fill="none" stroke="#d9480f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#aSsh)"/>
+  <circle cx="880" cy="468" r="11" fill="#d9480f"/><text x="880" y="472" text-anchor="middle" class="num">2</text>
+
+  <!-- ================= Leyenda ================= -->
+  <rect x="30" y="745" width="1150" height="90" rx="10" fill="#f8f9fa" stroke="#ced4da"/>
+  <text x="50" y="769" class="h3">Flujos</text>
+  <circle cx="60" cy="790" r="9" fill="#d9480f"/><text x="60" y="794" text-anchor="middle" class="num" font-size="10">1</text>
+  <text x="76" y="794" class="s">El administrador entra por SSH (TCP 22) a la IP pública del bastion con su clave privada; NSG-01 solo admite su IP (ALLOWED_SSH_IP).</text>
+  <circle cx="60" cy="813" r="9" fill="#d9480f"/><text x="60" y="817" text-anchor="middle" class="num" font-size="10">2</text>
+  <text x="76" y="817" class="s">Desde el bastion se salta por SSH (ssh -J) a las VMs de apps; NSG-02 solo admite SSH desde 10.10.1.0/24. Las subnets de apps no tienen IP pública ni salida a Internet.</text>
+  <line x1="900" y1="769" x2="928" y2="769" stroke="#495057" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="936" y="773" class="s">línea discontinua = flujo interno</text>
+</svg>
