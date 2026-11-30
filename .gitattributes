@@ -1,0 +1,38 @@
+# Normalizar todos los archivos de texto a LF al entrar al repo
+* text=auto eol=lf
+
+# Forzar LF explícitamente en scripts y archivos de configuración/código comunes
+*.sh text eol=lf
+*.bash text eol=lf
+*.ps1 text eol=lf
+*.tf text eol=lf
+*.tfvars text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.sql text eol=lf
+*.env.example text eol=lf
+*.gitignore text eol=lf
+*.gitattributes text eol=lf
+
+# Marcar explícitamente archivos binarios para que Git nunca los modifique
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.7z binary
+*.exe binary
+*.dll binary
