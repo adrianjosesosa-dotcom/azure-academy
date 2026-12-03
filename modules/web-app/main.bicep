@@ -2,7 +2,9 @@
 // Módulo: web-app
 // Propósito: crear una Web App Linux (Node.js) dentro de un App Service Plan,
 // accesible SOLO por HTTPS en https://<nombre>.azurewebsites.net
-// Sin integración de red: corre en la red administrada por Azure.
+// Por defecto sin integración de red (corre en la red administrada por Azure).
+// Opcional: VNet Integration (vnetSubnetId) para que la app llegue a recursos
+// privados de la VNet. Solo el tráfico a IPs privadas (RFC1918) sale por la VNet.
 // =============================================================================
 
 // ---------------------------------------------------------------------------
@@ -28,11 +30,18 @@ param linuxFxVersion string = 'NODE|22-lts'
 @description('App settings adicionales (variables de entorno). Ej: { NODE_ENV: \'production\' }')
 param appSettings object = {}
 
+@description('App settings con secretos (contraseñas). @secure: no quedan en el historial de despliegues.')
+@secure()
+param secureAppSettings object = {}
+
 @description('ID del Log Analytics Workspace al que se envían los logs. Vacío = sin diagnostic setting.')
 param logAnalyticsWorkspaceId string = ''
 
+@description('ID de la subnet (delegada a Microsoft.Web/serverFarms) para VNet Integration. Vacío = sin integración.')
+param vnetSubnetId string = ''
+
 // Variables de entorno: compilar en el despliegue (npm install) + las que se pasen
-var allAppSettings = union({ SCM_DO_BUILD_DURING_DEPLOYMENT: 'true' }, appSettings)
+var allAppSettings = union({ SCM_DO_BUILD_DURING_DEPLOYMENT: 'true' }, appSettings, secureAppSettings)
 
 // ---------------------------------------------------------------------------
 // Recurso: Web App
@@ -46,7 +55,11 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
     serverFarmId: appServicePlanId
     httpsOnly: true // HTTP 80 → redirect 301 a HTTPS 443
     publicNetworkAccess: 'Enabled'
+    // VNet Integration (salida de la app hacia la VNet). null = sin integración.
+    virtualNetworkSubnetId: empty(vnetSubnetId) ? null : vnetSubnetId
     siteConfig: {
+      // false = solo el tráfico a IPs privadas va por la VNet; Internet sale directo
+      vnetRouteAllEnabled: false
       linuxFxVersion: linuxFxVersion
       alwaysOn: true // evita que la app se "duerma" (no disponible en F1)
       ftpsState: 'Disabled' // sin FTP/FTPS

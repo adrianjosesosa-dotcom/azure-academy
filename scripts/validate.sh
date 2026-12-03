@@ -33,6 +33,8 @@ if [[ -z "${SSH_PUBLIC_KEY:-}" ]]; then
 fi
 : "${SSH_PUBLIC_KEY:?❌ Define SSH_PUBLIC_KEY o crea una clave con: ssh-keygen -t ed25519}"
 : "${ALLOWED_SSH_IP:?❌ Define ALLOWED_SSH_IP. Ej: export ALLOWED_SSH_IP=\"\$(curl -s https://api.ipify.org)/32\"}"
+: "${MEMORY_GAME_DB_PASSWORD:?❌ Define MEMORY_GAME_DB_PASSWORD (rol memory_app de PostgreSQL). Ej: export MEMORY_GAME_DB_PASSWORD=\"\$(openssl rand -base64 24 | tr -d '/+=')\"}"
+[[ -n "${MEMORY_GAME_DB_CA_CERT:-}" ]] || echo "⚠️  MEMORY_GAME_DB_CA_CERT vacío: memory-game usará TLS sin verificar el certificado (normal antes de configurar la VM; ver docs/memory-game.md)."
 
 # --- 1. Compilar -------------------------------------------------------------
 echo "🔨 1/3 Compilando main.bicep..."

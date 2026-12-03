@@ -1,6 +1,9 @@
-# Monitoreo de la Web App (Azure Monitor, Log Analytics y Application Insights)
+# Monitoreo de las Web Apps (Azure Monitor, Log Analytics y Application Insights)
 
-Cómo se monitorea el App Service del proyecto con el **menor costo posible**: todos los logs llegan a un solo Log Analytics Workspace y la Web App tiene Application Insights.
+Cómo se monitorea el App Service del proyecto con el **menor costo posible**. Todos los logs llegan a un solo Log Analytics Workspace, y las dos Web Apps comparten Application Insights:
+
+- `ajs-co-eu2-app-01` (countdown): ✅ desplegada.
+- `ajs-co-eu2-app-02` (memory-game): ⏳ pendiente de desplegar.
 
 > ← Volver al [README principal](../README.md) · [Guía de las web-apps](web-apps.md)
 
@@ -18,11 +21,14 @@ Cómo se monitorea el App Service del proyecto con el **menor costo posible**: t
 | Nivel | Recurso | Herramienta | Dónde se ve |
 |---|---|---|---|
 | Infraestructura | App Service Plan | Azure Monitor Metrics (CPU, memoria) | Portal → Plan → Metrics, y la tabla `AzureMetrics` del workspace |
-| Contenedor | Web App | Diagnostic settings + Log Stream | Tablas `AppService*` del workspace, y `az webapp log tail` |
-| Aplicación | Código Node.js | Application Insights (agente sin código) | Portal → Application Insights, y las tablas `App*` del workspace |
+| Contenedor | Las dos Web Apps | Diagnostic settings + Log Stream | Tablas `AppService*` del workspace (columna `_ResourceId` para separar app-01 de app-02), y `az webapp log tail` |
+| Aplicación | Código Node.js | Application Insights (agente sin código), uno para las dos apps | Portal → Application Insights (*Application map* muestra cada app como un *cloud role*), y las tablas `App*` del workspace |
+| Base de datos | PostgreSQL en `VM-02` | `docker compose logs db` en la VM (incluye `log_connections`) | **No llega al workspace**: la VM no tiene Azure Monitor Agent (decisión de costo) |
 | Centralización | Todo lo anterior | Log Analytics Workspace | Portal → Workspace → Logs (KQL) |
 
 Todos los recursos están en el mismo Resource Group, así que `destroy.sh` borra también los datos de monitoreo.
+
+Además, Application Insights crea por su cuenta la regla de alerta **Failure Anomalies - AJS-CO-EU2-APPI-01** (detección inteligente de picos de errores). No está en Bicep, no tiene costo y se borra junto con el RG.
 
 ## 2. Recursos que se crean
 
@@ -30,7 +36,8 @@ Todos los recursos están en el mismo Resource Group, así que `destroy.sh` borr
 |---|---|---|
 | Log Analytics Workspace | `AJS-CO-EU2-LAW-01` | [log-analytics-workspace](../modules/log-analytics-workspace/) |
 | Application Insights | `AJS-CO-EU2-APPI-01` | [application-insights](../modules/application-insights/) |
-| Diagnostic setting `send-to-law` de la Web App | — | [web-app](../modules/web-app/) |
+| Diagnostic setting `send-to-law` de cada Web App (app-01 y app-02) | — | [web-app](../modules/web-app/) |
+| Alerta *Failure Anomalies* | creada automáticamente por Azure | — (no está en Bicep) |
 | Diagnostic setting `send-to-law` del plan | — | [app-service-plan](../modules/app-service-plan/) |
 
 Configuración del workspace (parámetros de [main.bicep](../main.bicep)):
@@ -57,11 +64,14 @@ Configuración del workspace (parámetros de [main.bicep](../main.bicep)):
 
 ## 4. Verificar que funciona
 
-1. Desplegar: `./scripts/deploy.sh dev` y `./scripts/deploy-app.sh countdown dev`.
+1. Desplegar: `./scripts/deploy.sh dev` y `./scripts/deploy-app.sh countdown dev` (y `memory-game` si ya está su BD).
 2. Generar tráfico con [generate-traffic.sh](../scripts/generate-traffic.sh). Por defecto envía 300 peticiones (concurrencia 5) con una mezcla de respuestas 200, 404, 405 y 403/400:
    ```bash
-   ./scripts/generate-traffic.sh                 # URL tomada de los outputs del despliegue
+   ./scripts/generate-traffic.sh                 # countdown (URL tomada de los outputs del despliegue)
    ./scripts/generate-traffic.sh "" 500 10       # 500 peticiones, 10 en paralelo
+   # memory-game: pasar su URL. Las rutas del script son las de countdown,
+   # así que en el juego habrá más 404 (sirven igual para ver "Failed requests").
+   ./scripts/generate-traffic.sh https://ajs-co-eu2-app-02.azurewebsites.net 100 2
    ```
    Todas las peticiones llevan el User-Agent `azure-academy-traffic-generator`.
 3. Esperar de **2 a 5 minutos** (la primera ingesta puede tardar hasta 10).
@@ -73,6 +83,18 @@ AppServiceHTTPLogs
 | project TimeGenerated, CsMethod, CsUriStem, ScStatus, TimeTaken
 | order by TimeGenerated desc
 | take 20
+
+// Peticiones por Web App (app-01 = countdown, app-02 = memory-game)
+AppServiceHTTPLogs
+| extend app = tolower(tostring(split(_ResourceId, "/")[-1]))
+| summarize peticiones = count(), errores = countif(ScStatus >= 400) by app
+
+// Juego de memoria: llamadas a la API (partidas, volteos, puntajes, Top 10)
+AppServiceHTTPLogs
+| where _ResourceId endswith "ajs-co-eu2-app-02"
+| where CsUriStem startswith "/api/"
+| extend ruta = replace_regex(CsUriStem, @"/api/games/[^/]+/", "/api/games/:id/")
+| summarize count() by CsMethod, ruta, ScStatus
 
 // Solo el tráfico generado por el script, por código y minuto
 AppServiceHTTPLogs
@@ -108,7 +130,8 @@ Usage
 ```
 
 5. Portal → Web App → **Application Insights**: debe decir *Enabled*.
-6. Logs en vivo: `az webapp log tail -g AJS-CO-EU2-RG-01 -n ajs-co-eu2-app-01`.
+6. Logs en vivo: `az webapp log tail -g AJS-CO-EU2-RG-01 -n ajs-co-eu2-app-01` (o `-n ajs-co-eu2-app-02` para el juego: ahí aparecen los avisos de conexión a PostgreSQL).
+7. Logs de PostgreSQL: en la VM, `cd ~/memory-game-db && docker compose logs --tail 50 db` ([memory-game.md §7](memory-game.md#7-operación-consultas-respaldos-y-mantenimiento)).
 
 ## 5. Costos y limpieza
 
@@ -119,6 +142,7 @@ Usage
 | Application Insights | 0 USD (cobra la ingesta del workspace) |
 | Métricas en Azure Monitor | 0 USD |
 
-- El costo del ambiente está en el **cómputo**: el plan B1 (~13 USD/mes, se cobra 24/7) y la VM bastion.
+- El costo del ambiente está en el **cómputo**: el plan B1 (~13 USD/mes, se cobra 24/7), las dos VMs (bastion y PostgreSQL) y el NAT Gateway opcional. Resumen en el [README](../README.md#cómo-queda-en-azure-después-del-despliegue-completo).
+- Con dos Web Apps la ingesta sigue muy por debajo del tope de 0.1 GB/día con tráfico de laboratorio. Si se alcanza, la ingesta se corta hasta el día siguiente (no sube el costo).
 - Recomendado: crear un **Budget** en Cost Management (gratis) con aviso por correo.
 - **Limpieza:** `./scripts/destroy.sh dev` purga el workspace con `--force` (sin los 14 días de soft-delete) y luego borra el Resource Group con todo lo demás.

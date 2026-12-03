@@ -48,5 +48,5 @@ module asp 'modules/app-service-plan/main.bicep' = {
 ## 📝 Notas
 - `kind: 'linux'` + `reserved: true` es lo que hace que el plan sea **Linux** (sin `reserved` se crea Windows).
 - 💰 El plan **se cobra 24/7** aunque no tenga apps ni tráfico (B1 ≈ 13 USD/mes). Detener la Web App no detiene el cobro.
-- `F1` (gratis) no soporta Always On; la Web App de este proyecto lo usa, así que con `F1` habría que desactivarlo.
-- El plan corre en infraestructura de Azure (no en tu VNet). Ver [docs/web-apps.md](../../docs/web-apps.md).
+- `F1` (gratis) no soporta Always On; las dos Web Apps de este proyecto lo usan, así que con `F1` habría que desactivarlo.
+- El plan corre en infraestructura de Azure (no en tu VNet). Solo `ajs-co-eu2-app-02` sale hacia la VNet con VNet Integration. Ver [docs/web-apps.md](../../docs/web-apps.md).

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="1200" height="860" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Juego de memoria: App Service con VNet Integration y PostgreSQL en VM privada</title>
+  <desc>La Web App ajs-co-eu2-app-02 recibe a los jugadores por HTTPS y, por VNet Integration en SNET-03, se conecta con TLS a PostgreSQL en la VM AJS-CO-EU2-VM-02 (10.10.12.10, sin IP pública) en SNET-04, protegida por NSG-03. El administrador entra por el bastion. Un NAT Gateway opcional da salida a Internet a SNET-04.</desc>
+
+  <defs>
+    <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/></marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1971c2"/></marker>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker>
+    <marker id="ko" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker>
+    <style>
+      .h1 { font-size: 22px; font-weight: 700; fill: #1b1f24; }
+      .h2 { font-size: 15px; font-weight: 700; fill: #1b1f24; }
+      .h3 { font-size: 13px; font-weight: 700; fill: #1b1f24; }
+      .t  { font-size: 12px; fill: #343a40; }
+      .s  { font-size: 11px; fill: #495057; }
+      .mono { font-family: Consolas, Menlo, monospace; }
+      .ok { fill: #2f9e44; font-weight: 700; }
+      .ko { fill: #c92a2a; font-weight: 700; }
+      .bl { fill: #1971c2; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="860" fill="#ffffff"/>
+
+  <text x="30" y="40" class="h1">Juego de memoria — App Service + PostgreSQL en VM privada</text>
+  <text x="30" y="62" class="t">La Web App entra a la VNet por VNet Integration (SNET-03) y llega a PostgreSQL (SNET-04) con TLS verificado. La VM no tiene IP pública.</text>
+
+  <!-- Internet -->
+  <rect x="470" y="85" width="260" height="46" rx="23" fill="#f1f3f5" stroke="#adb5bd"/>
+  <text x="600" y="113" class="h3" text-anchor="middle">🌐 Internet (jugadores)</text>
+
+  <!-- App Service Plan -->
+  <rect x="200" y="160" width="800" height="120" rx="10" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.5"/>
+  <text x="215" y="182" class="h2">App Service Plan AJS-CO-EU2-ASP-01 · Linux B1 (red administrada por Azure)</text>
+  <rect x="225" y="195" width="330" height="70" rx="8" fill="#ffffff" stroke="#74c0fc"/>
+  <text x="240" y="218" class="h3">ajs-co-eu2-app-01 · countdown</text>
+  <text x="240" y="238" class="s">Node 22 · solo HTTPS · sin VNet Integration</text>
+  <text x="240" y="254" class="s">(sin cambios)</text>
+  <rect x="645" y="195" width="340" height="70" rx="8" fill="#ffffff" stroke="#1971c2" stroke-width="2"/>
+  <text x="660" y="218" class="h3">ajs-co-eu2-app-02 · memory-game</text>
+  <text x="660" y="238" class="s">Node 22 · Express · solo HTTPS · TLS 1.2+</text>
+  <text x="660" y="254" class="s">VNet Integration → SNET-03 · vnetRouteAll = false</text>
+
+  <path d="M600,131 L600,150 L815,150 L815,193" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#blue)"/>
+  <text x="700" y="146" class="s bl">HTTPS 443</text>
+
+  <!-- VNet -->
+  <rect x="30" y="310" width="1140" height="420" rx="12" fill="#f8f9fa" stroke="#495057" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="45" y="334" class="h2">VNet AJS-CO-EU2-VNET-01 · 10.10.0.0/16</text>
+
+  <!-- SNET-03 -->
+  <rect x="560" y="350" width="560" height="100" rx="10" fill="#fff9db" stroke="#f08c00" stroke-width="1.5"/>
+  <text x="575" y="372" class="h3">AJS-CO-EU2-SNET-03 · 10.10.11.0/24 · NSG-02</text>
+  <text x="575" y="392" class="t">Delegada a Microsoft.Web/serverFarms (no admite VMs)</text>
+  <text x="575" y="410" class="t">Salida de app-02 hacia IPs privadas con origen 10.10.11.x</text>
+  <text x="575" y="428" class="s">Internet (App Insights) sale directo por Azure: no usa el NAT</text>
+  <path d="M815,265 L815,348" fill="none" stroke="#1971c2" stroke-width="2" marker-end="url(#blue)"/>
+
+  <!-- SNET-01 -->
+  <rect x="60" y="350" width="400" height="100" rx="10" fill="#e6fcf5" stroke="#0ca678" stroke-width="1.5"/>
+  <text x="75" y="372" class="h3">AJS-CO-EU2-SNET-01 · 10.10.1.0/24 · NSG-01</text>
+  <rect x="75" y="384" width="370" height="54" rx="8" fill="#ffffff" stroke="#63e6be"/>
+  <text x="90" y="406" class="h3">AJS-CO-EU2-VM-01 · bastion</text>
+  <text x="90" y="425" class="s">IP pública PIP-01 · SSH solo desde ALLOWED_SSH_IP</text>
+
+  <!-- SNET-04 -->
+  <rect x="360" y="490" width="760" height="220" rx="10" fill="#fff0f6" stroke="#c2255c" stroke-width="1.5"/>
+  <text x="375" y="512" class="h3">AJS-CO-EU2-SNET-04 · 10.10.12.0/24 · NSG-03 · defaultOutboundAccess = false</text>
+
+  <rect x="380" y="525" width="420" height="170" rx="8" fill="#ffffff" stroke="#c2255c" stroke-width="2"/>
+  <text x="395" y="548" class="h3">AJS-CO-EU2-VM-02 · Standard_D2als_v7 (2 vCPU / 4 GiB)</text>
+  <text x="395" y="566" class="s mono">NIC-02 · 10.10.12.10 (estática) · sin IP pública</text>
+  <rect x="395" y="578" width="390" height="56" rx="6" fill="#f3f0ff" stroke="#9775fa"/>
+  <text x="408" y="598" class="h3">🐳 Docker · postgres:16 (network_mode: host)</text>
+  <text x="408" y="616" class="s mono">listen 10.10.12.10:5432 · ssl=on · TLS ≥ 1.2</text>
+  <text x="408" y="629" class="s mono">pg_hba: hostssl memory_game memory_app 10.10.11.0/24</text>
+  <rect x="395" y="642" width="185" height="42" rx="6" fill="#f8f9fa" stroke="#adb5bd"/>
+  <text x="405" y="660" class="s">OSDISK-02 · 30 GB SSD</text>
+  <text x="405" y="675" class="s">Ubuntu 24.04 + Docker</text>
+  <rect x="590" y="642" width="195" height="42" rx="6" fill="#ebfbee" stroke="#2f9e44"/>
+  <text x="600" y="660" class="s">DATADISK-01 · 32 GB SSD</text>
+  <text x="600" y="675" class="s mono">/datadisk/postgres/data</text>
+
+  <!-- NSG-03 rules -->
+  <rect x="820" y="525" width="285" height="170" rx="8" fill="#ffffff" stroke="#adb5bd"/>
+  <text x="835" y="548" class="h3">NSG-03 · reglas de entrada</text>
+  <text x="835" y="572" class="s ok">✔ 100  5432 ← 10.10.11.0/24</text>
+  <text x="835" y="592" class="s ok">✔ 110  22 ← 10.10.1.0/24 (bastion)</text>
+  <text x="835" y="612" class="s ko">✖ 4000 resto de la VNet → Deny</text>
+  <text x="835" y="632" class="s ko">✖ 65500 Internet → Deny</text>
+  <text x="835" y="660" class="h3">Rol memory_app</text>
+  <text x="835" y="680" class="s">solo SELECT, INSERT en scores</text>
+
+  <!-- Flows -->
+  <path d="M770,450 L770,576" fill="none" stroke="#2f9e44" stroke-width="2.5" marker-end="url(#ok)"/>
+  <text x="780" y="478" class="s ok">TCP 5432 · TLS 1.3 verificado</text>
+  <path d="M260,438 L260,610 L378,610" fill="none" stroke="#2f9e44" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#ok)"/>
+  <text x="140" y="600" class="s ok">SSH 22 (ssh -J)</text>
+
+  <!-- NAT -->
+  <rect x="60" y="760" width="420" height="70" rx="10" fill="#fff4e6" stroke="#e8590c" stroke-width="1.5"/>
+  <text x="75" y="783" class="h3">AJS-CO-EU2-NAT-01 + PIP-02 (opcional)</text>
+  <text x="75" y="802" class="s">Solo salida de SNET-04: apt, docker pull · ≈ 36 USD/mes</text>
+  <text x="75" y="819" class="s">enableNatGateway = false para quitarlo (docs/memory-game.md §6)</text>
+  <path d="M500,710 L500,795 L482,795" fill="none" stroke="#e8590c" stroke-width="2" marker-end="url(#gray)"/>
+  <text x="508" y="760" class="s">salida a Internet</text>
+
+  <!-- Legend -->
+  <rect x="620" y="760" width="550" height="70" rx="10" fill="#f8f9fa" stroke="#dee2e6"/>
+  <text x="635" y="783" class="h3">Leyenda</text>
+  <line x1="635" y1="800" x2="670" y2="800" stroke="#1971c2" stroke-width="2" marker-end="url(#blue)"/>
+  <text x="678" y="804" class="s">HTTPS / VNet Integration</text>
+  <line x1="840" y1="800" x2="875" y2="800" stroke="#2f9e44" stroke-width="2" marker-end="url(#ok)"/>
+  <text x="883" y="804" class="s">Permitido por NSG-03</text>
+  <line x1="635" y1="818" x2="670" y2="818" stroke="#e8590c" stroke-width="2" marker-end="url(#gray)"/>
+  <text x="678" y="822" class="s">Salida por NAT (opcional)</text>
+  <text x="840" y="822" class="s ko">✖ Bloqueado</text>
+</svg>

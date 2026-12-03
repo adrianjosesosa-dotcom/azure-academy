@@ -9,7 +9,13 @@
 6. [Notas](#-notas)
 
 ## 📌 Qué hace
-Crea un **Network Security Group (NSG)**, un firewall que filtra el tráfico por IP, puerto y protocolo. Es **genérico**: las reglas llegan por parámetro, así que el mismo módulo sirve para el NSG público y para el privado.
+Crea un **Network Security Group (NSG)**, un firewall que filtra el tráfico por IP, puerto y protocolo. Es **genérico**: las reglas llegan por parámetro, así que el mismo módulo sirve para los tres NSG del proyecto:
+
+| NSG | Subnets | Uso |
+|---|---|---|
+| `NSG-01` | SNET-01/02 | Públicas |
+| `NSG-02` | SNET-03 | VNet Integration |
+| `NSG-03` | SNET-04 | Base de datos |
 
 ## 🏗️ Qué crea
 | Recurso | Tipo | API |
@@ -32,23 +38,39 @@ Crea un **Network Security Group (NSG)**, un firewall que filtra el tráfico por
 
 ## 🚀 Ejemplo de uso
 ```bicep
-module nsg 'modules/network-security-group/main.bicep' = {
-  name: 'deploy-nsg-web'
+// NSG-03 del proyecto (subnet de la BD): PostgreSQL solo desde la subnet de
+// VNet Integration y el resto del tráfico de la VNet denegado
+module nsgDb 'modules/network-security-group/main.bicep' = {
+  name: 'deploy-nsg-db'
   params: {
     name: 'AJS-CO-EU2-NSG-03'
     location: 'eastus2'
     securityRules: [
       {
-        name: 'Allow-HTTPS'
+        name: 'Allow-Postgres-From-AppIntegration'
         properties: {
           priority: 100               // 100-4096: menor número = mayor prioridad
           direction: 'Inbound'
           access: 'Allow'
           protocol: 'Tcp'
-          sourceAddressPrefix: 'Internet'
+          sourceAddressPrefix: '10.10.11.0/24'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '10.10.12.10'
+          destinationPortRange: '5432'
+        }
+      }
+      // ... Allow-SSH-From-Bastion-Subnet (110) ...
+      {
+        name: 'Deny-All-VNet-Inbound'
+        properties: {
+          priority: 4000              // anula AllowVnetInBound (65000)
+          direction: 'Inbound'
+          access: 'Deny'
+          protocol: '*'
+          sourceAddressPrefix: 'VirtualNetwork'
           sourcePortRange: '*'
           destinationAddressPrefix: '*'
-          destinationPortRange: '443'
+          destinationPortRange: '*'
         }
       }
     ]

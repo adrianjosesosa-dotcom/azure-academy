@@ -1,0 +1,54 @@
+# =============================================================================
+# docker-compose.dev.yml — Desarrollo local: juego + PostgreSQL 16
+# -----------------------------------------------------------------------------
+# ⚠️ Solo para tu máquina: contraseñas de ejemplo y sin TLS (PGSSLMODE=disable).
+# En Azure la BD corre en la VM privada con TLS (db/docker-compose.yml).
+#
+# Uso (desde web-apps/memory-game):
+#   npm install
+#   docker compose -f docker-compose.dev.yml up
+#   # abrir http://localhost:8080
+#   docker compose -f docker-compose.dev.yml down -v   # borrar todo (incluida la BD)
+# =============================================================================
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: dev-admin-password
+      APP_PASSWORD: dev-app-password
+    volumes:
+      - ./db/init.sql:/init/init.sql:ro
+      - ./db/dev-initdb.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432" # solo accesible desde tu máquina
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "src/server.js"]
+    user: node
+    environment:
+      PORT: "8080"
+      NODE_ENV: development
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: memory_game
+      PGUSER: memory_app
+      PGPASSWORD: dev-app-password
+      PGSSLMODE: disable
+    volumes:
+      - ./:/app:ro # requiere haber ejecutado "npm install" antes
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

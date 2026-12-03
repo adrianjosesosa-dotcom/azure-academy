@@ -11,6 +11,12 @@
 ## 📌 Qué hace
 Crea una **Web App Linux** (por defecto Node.js 22 LTS) dentro de un App Service Plan, accesible **solo por HTTPS** en `https://<nombre>.azurewebsites.net`, y deshabilita las credenciales básicas de publicación (FTP/SCM).
 
+Opcionalmente:
+- Conecta la salida de la app a una subnet con **VNet Integration**.
+- Recibe app settings **secretos** sin dejarlos en el historial de despliegues.
+
+En el proyecto se usa dos veces: `ajs-co-eu2-app-01` (countdown) y `ajs-co-eu2-app-02` (memory-game, con VNet Integration).
+
 ## 🏗️ Qué crea
 | Recurso | Tipo | API |
 |---|---|---|
@@ -30,6 +36,8 @@ Crea una **Web App Linux** (por defecto Node.js 22 LTS) dentro de un App Service
 | `linuxFxVersion` | string | ❌ | `NODE\|22-lts` | Runtime (`az webapp list-runtimes --os linux`) |
 | `appSettings` | object | ❌ | `{}` | Variables de entorno adicionales (aquí van las de App Insights) |
 | `logAnalyticsWorkspaceId` | string | ❌ | `''` | Workspace que recibe `AppServiceHTTPLogs`, `ConsoleLogs`, `AppLogs` y `PlatformLogs`. Vacío = sin diagnostic setting |
+| `secureAppSettings` | object (`@secure`) | ❌ | `{}` | App settings con secretos (contraseñas). No quedan en el historial de despliegues |
+| `vnetSubnetId` | string | ❌ | `''` | Subnet delegada a `Microsoft.Web/serverFarms` para **VNet Integration**. Solo el tráfico a IPs privadas sale por la VNet (`vnetRouteAllEnabled: false`). Vacío = sin integración |
 
 Siempre se agrega `SCM_DO_BUILD_DURING_DEPLOYMENT=true` (ejecuta `npm install` al desplegar).
 
@@ -42,6 +50,7 @@ Siempre se agrega `SCM_DO_BUILD_DURING_DEPLOYMENT=true` (ejecuta `npm install` a
 | `url` | `https://<nombre>.azurewebsites.net` |
 
 ## 🚀 Ejemplo de uso
+Web App pública sin VNet (countdown):
 ```bicep
 module webApp 'modules/web-app/main.bicep' = {
   name: 'deploy-webapp'
@@ -54,6 +63,21 @@ module webApp 'modules/web-app/main.bicep' = {
 }
 ```
 
+Web App con VNet Integration y un secreto (memory-game):
+```bicep
+module memoryGameApp 'modules/web-app/main.bicep' = {
+  name: 'deploy-webapp-memory-game'
+  params: {
+    name: 'ajs-co-eu2-app-02'
+    location: 'eastus2'
+    appServicePlanId: asp.outputs.id
+    vnetSubnetId: vnet.outputs.subnetIds['AJS-CO-EU2-SNET-03']   // subnet delegada
+    appSettings: { NODE_ENV: 'production', PGHOST: '10.10.12.10', PGUSER: 'memory_app' }
+    secureAppSettings: { PGPASSWORD: memoryGameDbPassword }        // parámetro @secure
+  }
+}
+```
+
 ## 📝 Notas
 | Configuración | Efecto |
 |---|---|
@@ -61,6 +85,9 @@ module webApp 'modules/web-app/main.bicep' = {
 | `minTlsVersion: '1.2'` | Rechaza TLS 1.0/1.1 |
 | `ftpsState: 'Disabled'` + políticas `allow: false` | Sin FTP ni usuario/contraseña: solo se despliega con `az login` |
 | `alwaysOn: true` | La app no se descarga por inactividad (requiere B1 o superior) |
+| `virtualNetworkSubnetId` + `vnetRouteAllEnabled: false` | Con `vnetSubnetId`: solo el tráfico a IPs privadas sale por la VNet; Internet sigue saliendo directo |
+
+- La subnet de VNet Integration debe estar **delegada** a `Microsoft.Web/serverFarms` y no puede tener VMs. Todas las apps de un mismo plan que la usen deben usar la **misma** subnet.
 
 - ⚠️ El nombre debe ser **único en todo Azure**; si está ocupado el despliegue falla con `Conflict`/`SiteAlreadyExists`.
 - La app debe escuchar en `process.env.PORT` y tener `"start"` en `package.json`.

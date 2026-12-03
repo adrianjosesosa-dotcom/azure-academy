@@ -24,6 +24,12 @@ type subnetConfig = {
 
   @description('true = las VMs pueden salir a Internet sin IP pública (salida implícita). false = subnet privada.')
   defaultOutboundAccess: bool?
+
+  @description('Servicio al que se delega la subnet. Ej: \'Microsoft.Web/serverFarms\' (VNet Integration de App Service). Vacío = sin delegación.')
+  delegation: string?
+
+  @description('ID de un NAT Gateway para la salida a Internet de la subnet. Vacío = sin NAT Gateway.')
+  natGatewayId: string?
 }
 
 // ---------------------------------------------------------------------------
@@ -67,6 +73,12 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
           // Convierte ['Microsoft.Storage'] en [{ service: 'Microsoft.Storage' }]
           serviceEndpoints: map(subnet.?serviceEndpoints ?? [], svc => { service: svc })
           defaultOutboundAccess: subnet.?defaultOutboundAccess ?? true
+          // Delegación (una subnet delegada solo la puede usar ese servicio: no admite VMs)
+          delegations: empty(subnet.?delegation ?? '')
+            ? []
+            : [{ name: 'delegation', properties: { serviceName: subnet.delegation! } }]
+          // Salida a Internet controlada por NAT Gateway (solo si se indicó uno)
+          natGateway: empty(subnet.?natGatewayId ?? '') ? null : { id: subnet.natGatewayId! }
         }
       }
     ]

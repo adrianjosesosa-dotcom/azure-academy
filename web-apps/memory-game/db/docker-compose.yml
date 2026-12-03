@@ -1,0 +1,78 @@
+# =============================================================================
+# docker-compose.yml — PostgreSQL del juego de memoria en la VM AJS-CO-EU2-VM-02
+# -----------------------------------------------------------------------------
+# - network_mode: host → PostgreSQL escucha directamente en la IP privada de la
+#   VM (DB_LISTEN_ADDRESS). Así ufw sí aplica y pg_hba ve la IP real del cliente.
+# - Datos en el disco de datos: /datadisk/postgres/data (sobrevive a reinicios
+#   y a recrear el contenedor).
+# - TLS obligatorio con el certificado de /datadisk/postgres/certs.
+# - restart: unless-stopped → arranca solo cuando la VM se reinicia.
+#
+# Uso (en la VM, en la carpeta ~/memory-game-db):
+#   cp .env.example .env && nano .env     # define POSTGRES_PASSWORD
+#   docker compose up -d
+#   docker compose ps                      # debe decir "healthy"
+# Guía: docs/memory-game.md
+# =============================================================================
+services:
+  db:
+    image: postgres:16
+    container_name: memory-game-db
+    restart: unless-stopped
+    network_mode: host
+    shm_size: 256mb
+    environment:
+      # Contraseña del superusuario postgres (solo se usa la primera vez, al crear el clúster)
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_INITDB_ARGS: --auth-local=peer --auth-host=scram-sha-256
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command:
+      - postgres
+      # --- Red y autenticación ---
+      - -c
+      - listen_addresses=${DB_LISTEN_ADDRESS:-10.10.12.10}
+      - -c
+      - port=5432
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+      # --- TLS ---
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/server.crt
+      - -c
+      - ssl_key_file=/certs/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      # --- Memoria (valores para una VM de 4 GiB; ver .env.example) ---
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-128MB}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-50}
+      # --- Auditoría básica ---
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+    volumes:
+      - /datadisk/postgres/data:/var/lib/postgresql/data
+      - /datadisk/postgres/certs:/certs:ro
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h /var/run/postgresql"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

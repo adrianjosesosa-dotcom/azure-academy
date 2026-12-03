@@ -1,0 +1,18 @@
+# Dependencias de Node
+node_modules/
+
+# Variables de entorno y secretos locales (contraseñas, .env de la VM de PostgreSQL)
+.env
+.env.*
+!.env.example
+
+# Certificados y claves (TLS de PostgreSQL, claves SSH)
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+
+# Logs y temporales
+*.log
+*.zip

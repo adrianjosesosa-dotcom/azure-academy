@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-  <title>App Service AJS-CO-EU2: despliegue y consumo</title>
-  <desc>Diagrama de App Service: el cliente consume la Web App ajs-co-eu2-app-01 por HTTPS a través del front-end de App Service; el desarrollador despliega el código por Kudu; el plan AJS-CO-EU2-ASP-01 corre en la red administrada por Azure, sin conexión con la VNet AJS-CO-EU2-VNET-01, que no cambia.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" width="1200" height="960" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>App Service AJS-CO-EU2: despliegue y consumo de las dos Web Apps</title>
+  <desc>Diagrama de App Service: los usuarios consumen ajs-co-eu2-app-01 (countdown) y ajs-co-eu2-app-02 (juego de memoria) por HTTPS a través del front-end de App Service; el desarrollador despliega con deploy-app.sh a través de Kudu; ambas Web Apps comparten el plan AJS-CO-EU2-ASP-01. Solo app-02 tiene VNet Integration en SNET-03 para llegar a PostgreSQL en VM-02 (10.10.12.10:5432) con TLS.</desc>
 
   <defs>
     <marker id="aHttps" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/></marker>
     <marker id="aDeploy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e44"/></marker>
+    <marker id="aDb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1971c2"/></marker>
     <marker id="aSsh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/></marker>
     <style>
       .h1 { font-size: 22px; font-weight: 700; fill: #1b1f24; }
@@ -14,148 +15,175 @@
       .s  { font-size: 11px; fill: #495057; }
       .mono { font-family: Consolas, Menlo, monospace; }
       .num { font-size: 12px; font-weight: 700; fill: #ffffff; }
-      .tag { font-size: 10px; font-weight: 700; fill: #ffffff; }
+      .tag { font-size: 9px; font-weight: 700; fill: #ffffff; letter-spacing: 0.04em; }
     </style>
   </defs>
 
   <!-- Fondo explícito (legible en tema claro y oscuro de GitHub) -->
-  <rect x="0" y="0" width="1200" height="900" fill="#ffffff"/>
+  <rect x="0" y="0" width="1200" height="960" fill="#ffffff"/>
 
   <text x="30" y="40" class="h1">App Service (Node.js) — despliegue y consumo · AJS-CO-EU2</text>
-  <text x="30" y="62" class="t">Solo HTTPS público · corre en la red administrada por Azure · la VNet existente no cambia</text>
+  <text x="30" y="62" class="t">Dos Web Apps en el mismo plan · solo HTTPS público · solo app-02 entra a la VNet (VNet Integration) · <tspan fill="#e8590c" font-weight="700">NUEVO</tspan> = pendiente de desplegar</text>
 
   <!-- ================= Internet ================= -->
-  <rect x="30" y="100" width="180" height="640" rx="10" fill="#fff4e6" stroke="#d9480f" stroke-width="1.5"/>
+  <rect x="30" y="100" width="180" height="700" rx="10" fill="#fff4e6" stroke="#d9480f" stroke-width="1.5"/>
   <text x="120" y="125" text-anchor="middle" class="h2">Internet</text>
 
   <circle cx="120" cy="200" r="18" fill="#f3f0ff" stroke="#7048e8"/>
-  <text x="120" y="205" text-anchor="middle" class="h3">👤</text>
-  <text x="120" y="240" text-anchor="middle" class="h3">Usuario / cliente</text>
+  <text x="120" y="205" text-anchor="middle" class="h3">👥</text>
+  <text x="120" y="240" text-anchor="middle" class="h3">Usuarios / jugadores</text>
   <text x="120" y="257" text-anchor="middle" class="s">navegador · curl</text>
   <text x="120" y="274" text-anchor="middle" class="s mono">HTTPS 443</text>
 
-  <circle cx="120" cy="370" r="18" fill="#ebfbee" stroke="#2f9e44"/>
-  <text x="120" y="375" text-anchor="middle" class="h3">💻</text>
-  <text x="120" y="410" text-anchor="middle" class="h3">Desarrollador</text>
-  <text x="120" y="427" text-anchor="middle" class="s">az login (Entra ID)</text>
-  <text x="120" y="444" text-anchor="middle" class="s mono">deploy-app.sh</text>
+  <circle cx="120" cy="390" r="18" fill="#ebfbee" stroke="#2f9e44"/>
+  <text x="120" y="395" text-anchor="middle" class="h3">💻</text>
+  <text x="120" y="430" text-anchor="middle" class="h3">Desarrollador</text>
+  <text x="120" y="447" text-anchor="middle" class="s">az login (Entra ID)</text>
+  <text x="120" y="464" text-anchor="middle" class="s mono">deploy-app.sh &lt;app&gt;</text>
 
-  <circle cx="120" cy="580" r="18" fill="#ffe8cc" stroke="#d9480f"/>
-  <text x="120" y="585" text-anchor="middle" class="h3">🔑</text>
-  <text x="120" y="620" text-anchor="middle" class="h3">Administrador</text>
-  <text x="120" y="637" text-anchor="middle" class="s">SSH 22 (sin cambios)</text>
+  <circle cx="120" cy="650" r="18" fill="#ffe8cc" stroke="#d9480f"/>
+  <text x="120" y="655" text-anchor="middle" class="h3">🔑</text>
+  <text x="120" y="690" text-anchor="middle" class="h3">Administrador</text>
+  <text x="120" y="707" text-anchor="middle" class="s">SSH 22 al bastion</text>
 
   <!-- ================= Suscripción / Resource Group ================= -->
-  <rect x="235" y="85" width="945" height="680" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="235" y="85" width="945" height="730" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="255" y="105" class="h2">Suscripción Azure</text>
 
-  <rect x="255" y="115" width="905" height="635" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="1.5"/>
+  <rect x="255" y="115" width="905" height="685" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="1.5"/>
   <text x="275" y="139" class="h2 mono">AJS-CO-EU2-RG-01</text>
   <text x="440" y="139" class="s">Resource Group · eastus2 · agrupa los recursos (no los conecta en red)</text>
 
   <!-- ================= Red administrada por Azure ================= -->
-  <rect x="275" y="155" width="865" height="335" rx="10" fill="#f8f6ff" stroke="#7048e8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="275" y="155" width="865" height="365" rx="10" fill="#f8f6ff" stroke="#7048e8" stroke-width="1.5" stroke-dasharray="5 4"/>
   <text x="295" y="178" class="h3" fill="#5f3dc4">Red administrada por Azure · scale unit (stamp) de App Service en eastus2</text>
-  <text x="295" y="195" class="s">IPs públicas compartidas de entrada y salida · no usa tus subnets ni tus NSG</text>
+  <text x="295" y="195" class="s">IPs públicas compartidas de entrada y salida · no usa tus subnets ni tus NSG (salvo la VNet Integration de app-02)</text>
 
   <!-- Front-end -->
-  <rect x="300" y="210" width="270" height="115" rx="8" fill="#ffffff" stroke="#7048e8" stroke-width="1.5"/>
-  <text x="315" y="234" class="h3">Front-end de App Service</text>
-  <text x="315" y="254" class="s">Balanceador + terminación TLS</text>
-  <text x="315" y="271" class="s">TLS 1.2+ · certificado *.azurewebsites.net</text>
-  <text x="315" y="288" class="s">HTTP 80 → 301 a HTTPS (httpsOnly)</text>
-  <text x="315" y="310" class="s mono" font-weight="700">ajs-co-eu2-app-01.azurewebsites.net</text>
+  <rect x="295" y="210" width="285" height="130" rx="8" fill="#ffffff" stroke="#7048e8" stroke-width="1.5"/>
+  <text x="310" y="234" class="h3">Front-end de App Service</text>
+  <text x="310" y="254" class="s">Balanceador + terminación TLS</text>
+  <text x="310" y="271" class="s">TLS 1.2+ · certificado *.azurewebsites.net</text>
+  <text x="310" y="288" class="s">HTTP 80 → 301 a HTTPS (httpsOnly)</text>
+  <text x="310" y="309" class="s mono" font-weight="700">ajs-co-eu2-app-01.azurewebsites.net</text>
+  <text x="310" y="326" class="s mono" font-weight="700">ajs-co-eu2-app-02.azurewebsites.net</text>
 
   <!-- Kudu -->
-  <rect x="300" y="350" width="270" height="120" rx="8" fill="#ffffff" stroke="#2f9e44" stroke-width="1.5"/>
-  <text x="315" y="374" class="h3">Kudu / SCM (despliegue)</text>
-  <text x="315" y="393" class="s mono">ajs-co-eu2-app-01.scm.azurewebsites.net</text>
-  <text x="315" y="411" class="s">Autenticación Entra ID · sin FTP ni contraseñas</text>
-  <text x="315" y="428" class="s">Oryx: npm install (si hay dependencias)</text>
-  <text x="315" y="445" class="s">Copia el código y reinicia la app</text>
+  <rect x="295" y="360" width="285" height="140" rx="8" fill="#ffffff" stroke="#2f9e44" stroke-width="1.5"/>
+  <text x="310" y="384" class="h3">Kudu / SCM (despliegue)</text>
+  <text x="310" y="403" class="s mono">&lt;web-app&gt;.scm.azurewebsites.net</text>
+  <text x="310" y="421" class="s">Autenticación Entra ID · sin FTP ni contraseñas</text>
+  <text x="310" y="438" class="s">Oryx: npm install (si hay dependencias)</text>
+  <text x="310" y="455" class="s">Copia el código y reinicia la app</text>
+  <text x="310" y="477" class="s">deploy-app.sh elige la Web App con</text>
+  <text x="310" y="492" class="s">el output <tspan class="mono">webApps</tspan> de main.bicep</text>
 
   <!-- App Service Plan -->
-  <rect x="640" y="210" width="480" height="260" rx="10" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.5"/>
-  <text x="660" y="236" class="h2 mono">AJS-CO-EU2-ASP-01</text>
-  <rect x="1060" y="222" width="46" height="18" rx="9" fill="#2f9e44"/>
-  <text x="1083" y="235" text-anchor="middle" class="tag">NUEVO</text>
-  <text x="660" y="255" class="s">App Service Plan · Linux · B1 (1 vCPU / 1.75 GB) · 1 instancia · ~13 USD/mes</text>
+  <rect x="605" y="210" width="520" height="290" rx="10" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.5"/>
+  <text x="625" y="234" class="h2 mono">AJS-CO-EU2-ASP-01</text>
+  <text x="625" y="252" class="s">App Service Plan · Linux · B1 (1 vCPU / 1.75 GB) · 1 instancia · ~13 USD/mes · compartido</text>
 
-  <!-- Web App -->
-  <rect x="665" y="270" width="430" height="182" rx="8" fill="#ffffff" stroke="#2f9e44"/>
-  <text x="680" y="294" class="h3 mono">ajs-co-eu2-app-01</text>
-  <rect x="1035" y="281" width="46" height="18" rx="9" fill="#2f9e44"/>
-  <text x="1058" y="294" text-anchor="middle" class="tag">NUEVO</text>
-  <text x="680" y="313" class="s">Web App · NODE|22-lts · httpsOnly · Always On · FTP deshabilitado</text>
+  <!-- app-01 -->
+  <rect x="620" y="265" width="240" height="220" rx="8" fill="#ffffff" stroke="#2f9e44"/>
+  <text x="633" y="288" class="h3 mono">ajs-co-eu2-app-01</text>
+  <text x="633" y="305" class="s">countdown · NODE|22-lts</text>
+  <text x="633" y="321" class="s">httpsOnly · Always On · sin FTP</text>
+  <rect x="633" y="333" width="214" height="88" rx="6" fill="#f8f9fa" stroke="#adb5bd"/>
+  <text x="643" y="352" class="s mono">web-apps/countdown</text>
+  <text x="643" y="368" class="s mono">node server.js · PORT=8080</text>
+  <text x="643" y="384" class="s mono">GET / · GET /healthz</text>
+  <text x="643" y="400" class="s">Sin dependencias npm</text>
+  <text x="643" y="414" class="s">Sin estado en disco</text>
+  <text x="633" y="444" class="s">Sin VNet Integration</text>
+  <text x="633" y="472" class="s" fill="#2f9e44" font-weight="700">✔ desplegada</text>
 
-  <rect x="685" y="328" width="390" height="108" rx="6" fill="#f8f9fa" stroke="#adb5bd"/>
-  <text x="700" y="351" class="h3">Contenedor Linux (imagen oficial Node 22)</text>
-  <text x="700" y="372" class="s mono">web-apps/countdown → npm start → node server.js</text>
-  <text x="700" y="391" class="s">Escucha en PORT=8080 (interno, no expuesto a Internet)</text>
-  <text x="700" y="410" class="s mono">GET /  ·  GET /healthz</text>
-  <text x="700" y="427" class="s">Sin estado en disco (las instancias son efímeras)</text>
+  <!-- app-02 -->
+  <rect x="872" y="265" width="240" height="220" rx="8" fill="#ffffff" stroke="#1971c2" stroke-width="2"/>
+  <rect x="1050" y="272" width="52" height="16" rx="8" fill="#e8590c"/><text x="1076" y="283" text-anchor="middle" class="tag">NUEVO</text>
+  <text x="885" y="288" class="h3 mono">ajs-co-eu2-app-02</text>
+  <text x="885" y="305" class="s">memory-game · NODE|22-lts</text>
+  <text x="885" y="321" class="s">httpsOnly · Always On · sin FTP</text>
+  <rect x="885" y="333" width="214" height="88" rx="6" fill="#f8f9fa" stroke="#adb5bd"/>
+  <text x="895" y="352" class="s mono">web-apps/memory-game</text>
+  <text x="895" y="368" class="s mono">node src/server.js (Express)</text>
+  <text x="895" y="384" class="s mono">/api/games · /api/leaderboard</text>
+  <text x="895" y="400" class="s">Partidas en memoria (TTL)</text>
+  <text x="895" y="414" class="s">Top 10 en PostgreSQL</text>
+  <text x="885" y="444" class="s" fill="#1971c2" font-weight="700">VNet Integration → SNET-03</text>
+  <text x="885" y="460" class="s mono">PGHOST=10.10.12.10 · TLS</text>
+  <text x="885" y="476" class="s">PGPASSWORD: app setting @secure</text>
 
-  <!-- ================= VNet (sin cambios) ================= -->
-  <rect x="275" y="525" width="865" height="205" rx="10" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.5"/>
-  <text x="295" y="549" class="h2 mono">AJS-CO-EU2-VNET-01</text>
-  <text x="470" y="549" class="t mono">10.10.0.0/16</text>
-  <rect x="930" y="536" width="195" height="20" rx="10" fill="#868e96"/>
-  <text x="1027" y="550" text-anchor="middle" class="tag">SIN CAMBIOS · SIN CONEXIÓN</text>
+  <!-- ================= VNet ================= -->
+  <rect x="275" y="545" width="865" height="235" rx="10" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.5"/>
+  <text x="295" y="569" class="h2 mono">AJS-CO-EU2-VNET-01</text>
+  <text x="470" y="569" class="t mono">10.10.0.0/16</text>
 
-  <rect x="295" y="565" width="200" height="72" rx="6" fill="#ffffff" stroke="#74c0fc"/>
-  <text x="307" y="585" class="h3 mono">SNET-01</text>
-  <text x="307" y="602" class="s mono">10.10.1.0/24 · NSG-01</text>
-  <text x="307" y="622" class="s">VM-01 bastion + PIP-01</text>
+  <rect x="295" y="585" width="195" height="80" rx="6" fill="#ffffff" stroke="#74c0fc"/>
+  <text x="307" y="605" class="h3 mono">SNET-01</text>
+  <text x="307" y="622" class="s mono">10.10.1.0/24 · NSG-01</text>
+  <text x="307" y="642" class="s">VM-01 bastion + PIP-01</text>
 
-  <rect x="505" y="565" width="200" height="72" rx="6" fill="#ffffff" stroke="#74c0fc"/>
-  <text x="517" y="585" class="h3 mono">SNET-02</text>
-  <text x="517" y="602" class="s mono">10.10.2.0/24 · NSG-01</text>
-  <text x="517" y="622" class="s">Reservada</text>
+  <rect x="500" y="585" width="195" height="80" rx="6" fill="#ffffff" stroke="#74c0fc"/>
+  <text x="512" y="605" class="h3 mono">SNET-02</text>
+  <text x="512" y="622" class="s mono">10.10.2.0/24 · NSG-01</text>
+  <text x="512" y="642" class="s">Reservada</text>
 
-  <rect x="715" y="565" width="200" height="72" rx="6" fill="#ffffff" stroke="#74c0fc"/>
-  <text x="727" y="585" class="h3 mono">SNET-03</text>
-  <text x="727" y="602" class="s mono">10.10.11.0/24 · NSG-02</text>
-  <text x="727" y="622" class="s">Apps (privada)</text>
+  <rect x="705" y="585" width="200" height="80" rx="6" fill="#fff0f6" stroke="#a61e4d" stroke-width="1.5"/>
+  <text x="717" y="605" class="h3 mono">SNET-04 · NSG-03</text>
+  <text x="717" y="622" class="s mono">10.10.12.0/24</text>
+  <text x="717" y="640" class="s">VM-02 PostgreSQL</text>
+  <text x="717" y="655" class="s mono">10.10.12.10:5432 (TLS)</text>
 
-  <rect x="925" y="565" width="200" height="72" rx="6" fill="#ffffff" stroke="#74c0fc"/>
-  <text x="937" y="585" class="h3 mono">SNET-04</text>
-  <text x="937" y="602" class="s mono">10.10.12.0/24 · NSG-02</text>
-  <text x="937" y="622" class="s">Apps (privada)</text>
+  <rect x="915" y="585" width="205" height="80" rx="6" fill="#f8f6ff" stroke="#1971c2" stroke-width="2"/>
+  <text x="927" y="605" class="h3 mono">SNET-03 · NSG-02</text>
+  <text x="927" y="622" class="s mono">10.10.11.0/24</text>
+  <text x="927" y="640" class="s">Delegada a App Service</text>
+  <text x="927" y="655" class="s">salida de app-02 (10.10.11.x)</text>
 
-  <rect x="295" y="650" width="830" height="62" rx="6" fill="#ffffff" stroke="#adb5bd" stroke-dasharray="4 3"/>
-  <text x="310" y="672" class="s">La Web App no tiene IP en estas subnets: no alcanza las VMs privadas y ellas no la ven por IP privada.</text>
-  <text x="310" y="690" class="s">Solo habría conexión con VNet integration (salida) o Private Endpoint (entrada), que no se despliegan.</text>
+  <rect x="295" y="680" width="825" height="82" rx="6" fill="#ffffff" stroke="#adb5bd" stroke-dasharray="4 3"/>
+  <text x="310" y="701" class="s"><tspan font-weight="700">app-01</tspan> no tiene IP en estas subnets: no alcanza las VMs privadas y ellas no la ven por IP privada.</text>
+  <text x="310" y="719" class="s"><tspan font-weight="700">app-02</tspan> sale hacia IPs privadas por SNET-03 (VNet Integration, vnetRouteAllEnabled = false). Su tráfico a Internet</text>
+  <text x="310" y="737" class="s">(App Insights) sigue saliendo directo por Azure. La entrada de ambas apps sigue siendo pública por HTTPS.</text>
+  <text x="310" y="755" class="s">No se usa Private Endpoint (entrada privada) ni App Service Environment.</text>
 
-  <!-- Separación ASP ↔ VNet -->
-  <line x1="880" y1="470" x2="880" y2="525" stroke="#868e96" stroke-width="1.5" stroke-dasharray="3 3"/>
-  <circle cx="880" cy="507" r="9" fill="#ffffff" stroke="#c92a2a"/>
-  <text x="880" y="511" text-anchor="middle" class="h3" fill="#c92a2a">✕</text>
+  <!-- app-01 sin conexión con la VNet -->
+  <line x1="740" y1="485" x2="740" y2="543" stroke="#868e96" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <circle cx="740" cy="520" r="9" fill="#ffffff" stroke="#c92a2a"/>
+  <text x="740" y="524" text-anchor="middle" class="h3" fill="#c92a2a">✕</text>
 
   <!-- ================= Flujos ================= -->
-  <!-- ① Cliente → Front-end (HTTPS) -->
-  <path d="M210,230 L298,255" fill="none" stroke="#7048e8" stroke-width="2.5" marker-end="url(#aHttps)"/>
+  <!-- 1 Cliente -> Front-end (HTTPS) -->
+  <path d="M210,230 L293,255" fill="none" stroke="#7048e8" stroke-width="2.5" marker-end="url(#aHttps)"/>
   <circle cx="250" cy="225" r="10" fill="#7048e8"/><text x="250" y="229" text-anchor="middle" class="num">1</text>
 
-  <!-- ② Front-end → Web App (HTTP interno) -->
-  <path d="M570,262 L663,300" fill="none" stroke="#7048e8" stroke-width="2.5" marker-end="url(#aHttps)"/>
-  <circle cx="610" cy="262" r="10" fill="#7048e8"/><text x="610" y="266" text-anchor="middle" class="num">2</text>
-  <text x="584" y="300" class="s mono">:8080</text>
+  <!-- 2 Front-end -> Web Apps (HTTP interno) -->
+  <path d="M580,262 L618,290" fill="none" stroke="#7048e8" stroke-width="2.5" marker-end="url(#aHttps)"/>
+  <path d="M580,246 L596,246 L596,260 L866,260 L866,280 L870,280" fill="none" stroke="#7048e8" stroke-width="2" marker-end="url(#aHttps)"/>
+  <circle cx="592" cy="222" r="10" fill="#7048e8"/><text x="592" y="226" text-anchor="middle" class="num">2</text>
 
-  <!-- Ⓓ Dev → Kudu → Web App -->
-  <path d="M210,400 L298,410" fill="none" stroke="#2f9e44" stroke-width="2.5" marker-end="url(#aDeploy)"/>
-  <circle cx="250" cy="392" r="10" fill="#2f9e44"/><text x="250" y="396" text-anchor="middle" class="num">D</text>
-  <path d="M570,410 L663,410" fill="none" stroke="#2f9e44" stroke-width="2.5" stroke-dasharray="6 3" marker-end="url(#aDeploy)"/>
-  <text x="580" y="402" class="s">zip</text>
+  <!-- D Dev -> Kudu -> Web Apps -->
+  <path d="M210,410 L293,420" fill="none" stroke="#2f9e44" stroke-width="2.5" marker-end="url(#aDeploy)"/>
+  <circle cx="250" cy="402" r="10" fill="#2f9e44"/><text x="250" y="406" text-anchor="middle" class="num">D</text>
+  <path d="M580,430 L618,430" fill="none" stroke="#2f9e44" stroke-width="2.5" stroke-dasharray="6 3" marker-end="url(#aDeploy)"/>
+  <text x="586" y="422" class="s">zip</text>
+
+  <!-- 3 app-02 -> SNET-03 -> VM-02 -->
+  <path d="M1017,485 L1017,583" fill="none" stroke="#1971c2" stroke-width="2.5" marker-end="url(#aDb)"/>
+  <path d="M915,625 L907,625" fill="none" stroke="#1971c2" stroke-width="2.5" marker-end="url(#aDb)"/>
+  <circle cx="1017" cy="520" r="10" fill="#1971c2"/><text x="1017" y="524" text-anchor="middle" class="num">3</text>
+  <text x="1033" y="535" class="s" fill="#1971c2" font-weight="700">:5432 TLS</text>
 
   <!-- SSH al bastion (existente) -->
-  <path d="M210,600 L293,600" fill="none" stroke="#d9480f" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#aSsh)"/>
+  <path d="M210,640 L293,628" fill="none" stroke="#d9480f" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#aSsh)"/>
 
   <!-- ================= Leyenda ================= -->
-  <rect x="30" y="780" width="1150" height="105" rx="10" fill="#ffffff" stroke="#dee2e6"/>
-  <circle cx="55" cy="805" r="10" fill="#7048e8"/><text x="55" y="809" text-anchor="middle" class="num">1</text>
-  <text x="75" y="809" class="t">El cliente abre https://ajs-co-eu2-app-01.azurewebsites.net (DNS público de Azure). Si llega por HTTP 80 recibe un 301 a HTTPS 443.</text>
-  <circle cx="55" cy="832" r="10" fill="#7048e8"/><text x="55" y="836" text-anchor="middle" class="num">2</text>
-  <text x="75" y="836" class="t">El front-end termina TLS y reenvía por HTTP interno al proceso Node en PORT=8080. La respuesta vuelve por el mismo camino, cifrada.</text>
-  <circle cx="55" cy="859" r="10" fill="#2f9e44"/><text x="55" y="863" text-anchor="middle" class="num">D</text>
-  <text x="75" y="863" class="t">./scripts/deploy-app.sh countdown: zip de web-apps/countdown → Kudu (autenticado con az login) → la app se reinicia con el código nuevo.</text>
+  <rect x="30" y="830" width="1150" height="120" rx="10" fill="#ffffff" stroke="#dee2e6"/>
+  <circle cx="55" cy="855" r="10" fill="#7048e8"/><text x="55" y="859" text-anchor="middle" class="num">1</text>
+  <text x="75" y="859" class="t">El usuario abre https://ajs-co-eu2-app-01 o -app-02 .azurewebsites.net (DNS público de Azure). HTTP 80 recibe un 301 a HTTPS 443.</text>
+  <circle cx="55" cy="880" r="10" fill="#7048e8"/><text x="55" y="884" text-anchor="middle" class="num">2</text>
+  <text x="75" y="884" class="t">El front-end termina TLS y reenvía por HTTP interno al proceso Node de la Web App correspondiente, en PORT=8080.</text>
+  <circle cx="55" cy="905" r="10" fill="#1971c2"/><text x="55" y="909" text-anchor="middle" class="num">3</text>
+  <text x="75" y="909" class="t">Solo app-02: consulta y guarda el Top 10 en PostgreSQL (10.10.12.10:5432) saliendo por SNET-03, con TLS y certificado verificado.</text>
+  <circle cx="55" cy="930" r="10" fill="#2f9e44"/><text x="55" y="934" text-anchor="middle" class="num">D</text>
+  <text x="75" y="934" class="t">./scripts/deploy-app.sh countdown | memory-game: zip de web-apps/&lt;app&gt; → Kudu de SU Web App (output webApps) → reinicio con el código nuevo.</text>
 </svg>

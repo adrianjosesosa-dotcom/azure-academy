@@ -2,7 +2,32 @@
 // Módulo: virtual-machine
 // Propósito: crear una VM Linux (Ubuntu 24.04 LTS) con su tarjeta de red (NIC).
 // - Autenticación solo por clave SSH (sin contraseña).
+// - Opcional: IP privada estática, tamaño del disco del SO y discos de datos.
 // =============================================================================
+
+// ---------------------------------------------------------------------------
+// Tipo: forma de cada disco de datos en el parámetro "dataDisks"
+// ---------------------------------------------------------------------------
+@description('Configuración de un disco de datos administrado (se crea vacío).')
+type dataDiskConfig = {
+  @description('Nombre del disco. Ej: AJS-CO-EU2-DATADISK-01')
+  name: string
+
+  @description('LUN (posición del disco en la VM). Ej: 0')
+  lun: int
+
+  @description('Tamaño en GB. Ej: 32')
+  sizeGb: int
+
+  @description('Tipo de disco: Standard_LRS, StandardSSD_LRS o Premium_LRS (por defecto StandardSSD_LRS).')
+  storageAccountType: ('Standard_LRS' | 'StandardSSD_LRS' | 'Premium_LRS')?
+
+  @description('Caché del host: None, ReadOnly o ReadWrite (por defecto ReadOnly).')
+  caching: ('None' | 'ReadOnly' | 'ReadWrite')?
+
+  @description('Qué pasa con el disco al borrar la VM: Detach (se conserva) o Delete (por defecto Detach).')
+  deleteOption: ('Detach' | 'Delete')?
+}
 
 // ---------------------------------------------------------------------------
 // Parámetros
@@ -47,6 +72,15 @@ param sshPublicKey string
 @description('Tipo de disco del SO: Standard_LRS (HDD, más barato), StandardSSD_LRS o Premium_LRS.')
 param osDiskType string = 'Standard_LRS'
 
+@description('Tamaño del disco del SO en GB. 0 = el de la imagen (30 GB en Ubuntu).')
+param osDiskSizeGb int = 0
+
+@description('IP privada estática dentro de la subnet. Vacío = IP dinámica asignada por Azure.')
+param privateIpAddress string = ''
+
+@description('Discos de datos administrados a crear y conectar a la VM. Lista vacía = sin discos de datos.')
+param dataDisks dataDiskConfig[] = []
+
 // ---------------------------------------------------------------------------
 // Recurso 1: NIC (tarjeta de red) conectada a la subnet
 // ---------------------------------------------------------------------------
@@ -60,7 +94,9 @@ resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
         name: 'ipconfig1'
         properties: {
           subnet: { id: subnetId }
-          privateIPAllocationMethod: 'Dynamic' // Azure asigna la IP privada de la subnet
+          // Dinámica: Azure asigna la IP. Estática: siempre la misma (útil para servidores de BD)
+          privateIPAllocationMethod: empty(privateIpAddress) ? 'Dynamic' : 'Static'
+          privateIPAddress: empty(privateIpAddress) ? null : privateIpAddress
           // Solo se asocia la IP pública si se pasó una
           publicIPAddress: empty(publicIpId) ? null : { id: publicIpId }
         }
@@ -94,10 +130,25 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
         name: osDiskName
         createOption: 'FromImage'
         deleteOption: 'Delete' // el disco se borra junto con la VM
+        diskSizeGB: osDiskSizeGb > 0 ? osDiskSizeGb : null
         managedDisk: {
           storageAccountType: osDiskType
         }
       }
+      // Discos de datos vacíos: se formatean y montan dentro de la VM (ver docs/memory-game.md)
+      dataDisks: [
+        for disk in dataDisks: {
+          name: disk.name
+          lun: disk.lun
+          createOption: 'Empty'
+          diskSizeGB: disk.sizeGb
+          caching: disk.?caching ?? 'ReadOnly'
+          deleteOption: disk.?deleteOption ?? 'Detach'
+          managedDisk: {
+            storageAccountType: disk.?storageAccountType ?? 'StandardSSD_LRS'
+          }
+        }
+      ]
     }
     osProfile: {
       computerName: name
